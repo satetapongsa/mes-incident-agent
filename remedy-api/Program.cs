@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.OpenApi.Models;
 using Oracle.ManagedDataAccess.Client;
@@ -10,6 +11,9 @@ var builder = WebApplication.CreateBuilder(args);
 var connStr = Environment.GetEnvironmentVariable("ORACLE_CONN")
               ?? "User Id=MESAPP;Password=MesApp_2026;Data Source=localhost:1521/FREEPDB1";
 var serviceToken = Environment.GetEnvironmentVariable("SERVICE_TOKEN") ?? "change-me-service-token";
+// "Prepare demo" wipes all tickets and restores the seed: off unless explicitly enabled
+var demoResetEnabled = string.Equals(Environment.GetEnvironmentVariable("DEMO_RESET_ENABLED"), "true", StringComparison.OrdinalIgnoreCase);
+var demoResetLock = new SemaphoreSlim(1, 1);
 
 builder.Services.AddSingleton(new Db(connStr));
 builder.Services.ConfigureHttpJsonOptions(o =>
@@ -387,6 +391,33 @@ w.MapPost("/simulate/{scenario}", async (string scenario, string? target) =>
         incident = await db.QueryOne("incident_pkg.get_incident", new OraParams().In("p_incident_id", id))
     });
 }).WithTags("Simulator");
+
+// ===========================================================================
+// Demo reset ("Prepare demo"): restore the seeded data without a new Oracle boot
+// ===========================================================================
+api.MapGet("/demo/baseline", async () =>
+    Results.Ok(new { enabled = demoResetEnabled, baseline = await db.QueryOne("demo_pkg.baseline_info") }))
+    .WithTags("Demo");
+
+w.MapPost("/demo/reset", async (UserReq r) =>
+{
+    if (!demoResetEnabled)
+        return Results.Json(new { error = "Demo reset is turned off (DEMO_RESET_ENABLED is not true)" }, statusCode: 403);
+    if (string.IsNullOrWhiteSpace(r.User) || !Regex.IsMatch(r.User, "^[A-Za-z0-9_.-]{1,60}$"))
+        return Results.BadRequest(new { error = "user must be 1-60 letters, digits, '_', '.' or '-'" });
+    if (!await demoResetLock.WaitAsync(0))
+        return Results.Json(new { error = "A demo reset is already running" }, statusCode: 409);
+    try
+    {
+        var result = await db.QueryOne("demo_pkg.reset_demo", new OraParams().In("p_user", r.User));
+        log.LogInformation("Demo data reset by {User}", r.User);
+        return Results.Ok(result);
+    }
+    finally
+    {
+        demoResetLock.Release();
+    }
+}).WithTags("Demo");
 
 app.Run();
 

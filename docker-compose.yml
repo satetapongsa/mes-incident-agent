@@ -32,6 +32,7 @@ services:
     environment:
       ORACLE_CONN: "User Id=MESAPP;Password=${ORACLE_APP_PASSWORD:-MesApp_2026};Data Source=oracle:1521/FREEPDB1;Connection Timeout=30"
       SERVICE_TOKEN: ${SERVICE_TOKEN:-change-me-service-token}
+      DEMO_RESET_ENABLED: ${DEMO_RESET_ENABLED:-true}
       ASPNETCORE_URLS: http://0.0.0.0:5080
       Logging__LogLevel__Default: Information
       Logging__LogLevel__Microsoft.AspNetCore: Warning
