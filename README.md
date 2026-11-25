@@ -49,6 +49,9 @@ docker compose up -d --build
 docker compose ps          # wait until all services are "healthy"
 ```
 
+On Windows you can also double-click **`start-mes.bat`**: it starts Docker Desktop if needed, starts the containers,
+waits until all 6 are healthy and opens the dashboard. **`stop-mes.bat`** stops everything and keeps the data.
+
 Open http://localhost:3000 (web), http://localhost:5080/swagger (API), http://localhost:8000/docs (agent).
 
 Reset everything to the seeded state:
