@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { type Equipment, type Lot, ago, post, useApi } from "@/lib/api";
 import { Badge, Card, Empty, ErrorBox, Loading, PageTitle, StateSignal, StatusSignal, stateColor } from "@/components/ui";
+import { DemoReset } from "@/components/DemoReset";
 
 const SCENARIOS: [string, string, LucideIcon][] = [
   ["lot-hold-stuck", "Lot stays on hold after SPC review", PauseCircle],
@@ -133,6 +134,8 @@ export default function Mes() {
           </div>
         )}
       </Card>
+
+      <DemoReset onDone={() => { setMsg(null); eq.reload(); lots.reload(); }} />
 
       <Card title="Failure simulator (for demo and testing)" icon={Zap} className="mt-6">
         <p className="mb-3 text-sm text-zinc-500">Breaks MES data on purpose and opens a ticket the way an operator would write it.</p>
