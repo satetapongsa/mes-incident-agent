@@ -57,6 +57,14 @@ Reset everything to the seeded state:
 docker compose down -v && docker compose up -d --build
 ```
 
+### Prepare demo (reset without a new Oracle boot)
+
+**Shop floor -> Prepare demo -> Reset demo data** puts every ticket, agent run, approval, audit entry, lot and piece
+of equipment back to the state right after the seed, in a few seconds. Timestamps are moved forward, so the 30-day
+trend and heartbeat ages look as they did after the first boot. The baseline is saved by `db/init/06_demo.sql` on first
+boot; the reset is one transaction, is written to the audit log, needs the service token, and refuses the user `agent`.
+Turn it off with `DEMO_RESET_ENABLED=false`.
+
 ### Environment variables (`.env`)
 
 | Variable | Default | Used by | Meaning |
@@ -76,6 +84,7 @@ docker compose down -v && docker compose up -d --build
 | `LLM_REASONING_EFFORT` | `low` | agent | gpt-oss models only: low = faster, fewer tokens |
 | `SIM_ENABLED` | `false` | simulator | Inject random failures automatically |
 | `SIM_INTERVAL_SEC` | `300` | simulator | Seconds between injections |
+| `DEMO_RESET_ENABLED` | `true` | remedy-api | Allows the *Prepare demo* reset (`POST /api/demo/reset`). Code default is off |
 
 **Mock mode** (no API key) is a deterministic rule-based planner. It follows the same SKILL.md steps, calls the same
 MCP tools and makes the same kind of proposals, so the whole demo works offline. In LLM mode, if the API fails
@@ -158,6 +167,7 @@ docker compose run --rm agent python scripts/equipment_heartbeat_watch.py # stal
 
 ```bash
 docker compose exec -T oracle sqlplus -s mesapp/MesApp_2026@//localhost/FREEPDB1 < db/tests/test_transitions.sql  # PL/SQL rules
+docker compose exec -T oracle sqlplus -s mesapp/MesApp_2026@//localhost/FREEPDB1 < db/tests/test_demo_reset.sql   # demo reset (rolled back)
 docker compose run --rm --no-deps agent python -m pytest -q                 # mock planner, triage, skills
 docker compose run --rm --no-deps mcp-server python -m pytest -q tests      # MCP tool input validation
 ```
@@ -165,7 +175,7 @@ docker compose run --rm --no-deps mcp-server python -m pytest -q tests      # MC
 ## Project layout
 
 ```
-db/init/            01_user 02_tables 03_packages 04_views(+analytics_pkg) 05_seed   (run on first Oracle boot)
+db/init/            01_user 02_tables 03_packages 04_views(+analytics_pkg) 05_seed 06_demo   (run on first Oracle boot)
 db/tests/           PL/SQL test script + seed check queries
 remedy-api/         C# Minimal API (Program.cs endpoints, Db.cs Dapper + REF CURSOR helper)
 mcp-server/         server.py (FastMCP tools), validation.py (Pydantic), tests/
