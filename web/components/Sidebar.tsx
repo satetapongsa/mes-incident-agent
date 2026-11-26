@@ -2,8 +2,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import {
-  BarChart3, BookOpen, Bot, BrainCircuit, ClipboardCheck, Database, Factory, History, Home, KanbanSquare,
-  MessageSquareText, ScrollText, Settings, TicketCheck, Users, Wrench, type LucideIcon,
+  BarChart3, BookOpen, Bot, ClipboardCheck, Factory, History, Home, KanbanSquare,
+  MessageSquareText, ScrollText, Settings, TicketCheck, Users, type LucideIcon,
 } from "lucide-react";
 import { canDo, post, useApi, useMe } from "@/lib/api";
 import { useT } from "@/lib/i18n";
@@ -38,22 +38,11 @@ export const AUTH_PAGES = ["/login", "/signup"];
 interface Status { database: boolean; mcp_server: boolean; llm_mode: string; provider: string; model: string | null;
   auto: { enabled: boolean; current_incident: string | null; handled_count: number } }
 
-function Light({ ok, icon: Icon, label }: { ok: boolean | null; icon: LucideIcon; label: string }) {
-  return (
-    <div className="flex items-center gap-2 text-sm text-steel-100">
-      <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${ok === null ? "bg-steel-600" : ok ? "bg-steel-300" : "bg-alarm"}`} />
-      <Icon className="h-4 w-4 shrink-0 text-steel-300" />
-      <span className="truncate">{label}</span>
-    </div>
-  );
-}
-
 function SystemBox() {
   const t = useT();
   const { me } = useMe();
-  const { data: st, error, reload } = useApi<Status>("status", 10000);
+  const { data: st, reload } = useApi<Status>("status", 10000);
   const [busy, setBusy] = useState(false);
-  const up = st && !error;
   const auto = st?.auto;
   const mayToggle = canDo(me, "supervisor");
 
@@ -69,11 +58,7 @@ function SystemBox() {
   }
 
   return (
-    <div className="space-y-2.5 border-t border-steel-600 p-3">
-      <Light ok={up ? st!.database : error ? false : null} icon={Database} label="Oracle + Remedy" />
-      <Light ok={up ? st!.mcp_server : error ? false : null} icon={Wrench} label={t("MCP tools")} />
-      <Light ok={up ? true : error ? false : null} icon={BrainCircuit}
-             label={!st ? "AI" : st.llm_mode === "llm" ? `AI: ${st.provider}` : t("AI: offline mode")} />
+    <div className="border-t border-steel-600 p-3">
       {auto && (
         <button onClick={toggle} disabled={busy || !mayToggle}
                 className="flex w-full items-center gap-2 rounded-sm border border-steel-600 px-2.5 py-2 text-left text-sm text-steel-100 hover:bg-steel-700 disabled:cursor-not-allowed disabled:opacity-60"

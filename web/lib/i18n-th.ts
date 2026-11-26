@@ -488,4 +488,13 @@ export const TH: Record<string, string> = {
   "Alignment microscope": "กล้องจุลทรรศน์จัดตำแหน่ง",
   "Aligns the wafer to the probe needles before testing starts.": "จัดตำแหน่ง wafer ให้ตรงกับเข็มก่อนเริ่มทดสอบ",
   "Building 3D model...": "กำลังสร้างโมเดล 3 มิติ...",
+  "Connection status": "สถานะการเชื่อมต่อ",
+  "Checking": "กำลังตรวจ",
+  "Connected": "เชื่อมต่อแล้ว",
+  "Not connected": "ไม่ได้เชื่อมต่อ",
+  "Tickets, lots and equipment (PL/SQL)": "ตั๋ว lot และเครื่องจักร (PL/SQL)",
+  "Read tools the AI uses to check the MES": "เครื่องมืออ่านข้อมูลที่ AI ใช้ตรวจ MES",
+  "Rule-based planner, works without internet": "ระบบกฎแบบออฟไลน์ ทำงานได้โดยไม่ต้องใช้อินเทอร์เน็ต",
+  "Sign-in, departments, tasks and history": "ล็อกอิน แผนก งาน และประวัติ",
+  "Not configured - local demo mode": "ยังไม่ได้ตั้งค่า - โหมดเดโม",
 };
