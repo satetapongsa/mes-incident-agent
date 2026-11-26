@@ -11,10 +11,20 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import analysis, auto, config, hub, remedy, runner, skills
+from . import analysis, assistant, auto, config, hub, remedy, runner, skills
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 app = FastAPI(title="MES Incident Agent", version="1.0")
+
+
+class ChatTurn(BaseModel):
+    role: str = Field(pattern=r"^(user|assistant)$")
+    content: str = Field(max_length=8000)
+
+
+class ChatReq(BaseModel):
+    message: str = Field(min_length=1, max_length=2000)
+    history: list[ChatTurn] = Field(default_factory=list, max_length=20)
 
 
 class RunReq(BaseModel):
@@ -110,6 +120,15 @@ async def stream(run_id: int):
 
     return StreamingResponse(events(), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+@app.post("/chat")
+async def chat(req: ChatReq):
+    """Operations assistant: read-only answers about tickets, lots, equipment (never changes anything)."""
+    try:
+        return await assistant.answer(req.message, [t.model_dump() for t in req.history])
+    except remedy.RemedyError as e:
+        raise HTTPException(status_code=502, detail=e.message)
 
 
 @app.post("/actions/{action_id}/verify")
