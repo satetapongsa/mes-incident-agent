@@ -21,7 +21,10 @@ def enabled() -> bool:
 
 def _headers(prefer: str = "return=representation") -> dict:
     key = config.SUPABASE_SERVICE_ROLE_KEY
-    return {"apikey": key, "Authorization": f"Bearer {key}", "Content-Type": "application/json", "Prefer": prefer}
+    h = {"apikey": key, "Content-Type": "application/json", "Prefer": prefer}
+    if key.startswith("eyJ"):  # legacy JWT service_role key; new sb_secret_ keys go in apikey only
+        h["Authorization"] = f"Bearer {key}"
+    return h
 
 
 async def _req(method: str, table: str, *, params: dict | None = None, json: object | None = None,
