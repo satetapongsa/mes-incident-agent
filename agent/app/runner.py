@@ -15,7 +15,7 @@ from typing import Any
 
 import openai
 
-from . import config, hub, llm, remedy, skills
+from . import config, hub, llm, remedy, skills, supa
 from .mcp_client import McpTools, ToolError, connect
 from .mock_planner import PLANNERS, Decision, escalate
 from .triage import classify, extract_entities
@@ -329,6 +329,8 @@ async def _run(ctx: RunContext) -> None:
     # 8. waiting for approval
     if ctx.proposal:
         await _set_status(ctx, "Pending", f"waiting for approval of action #{ctx.proposal.get('action_id')}")
+        await supa.task_for_proposal(ctx.incident, ctx.proposal, ctx.root_cause,
+                                     ctx.skill.name if ctx.skill else None)
 
 
 async def execute_run(run_id: int, incident_id: str, mode: str) -> None:
@@ -443,6 +445,7 @@ async def verify_action(action_id: int) -> dict:
     if atype == "escalate_to_group":
         await note("final", {"status": "Escalated", "summary": f"Escalated to {p.get('group_name')}. "
                                                                "Not resolved by the agent (human team owns the fix)."})
+        await supa.task_after_verify(action, resolved=False, escalated=ok, check_text=check_text)
         return {"ok": ok, "resolved": False, "escalated": True, "checks": checks}
     if not ok:
         try:
@@ -451,6 +454,7 @@ async def verify_action(action_id: int) -> dict:
                                "text": f"Verification FAILED after action #{action_id}: {check_text}. Incident left open."})
         except remedy.RemedyError:
             pass
+        await supa.task_after_verify(action, resolved=False, escalated=False, check_text=check_text)
         return {"ok": False, "resolved": False, "checks": checks}
 
     root = None
@@ -466,4 +470,5 @@ async def verify_action(action_id: int) -> dict:
         "resolved_by": "agent_approved", "user": "agent"})
     await note("final", {"status": "Resolved", "summary": f"Incident resolved after verification. {check_text}",
                          "root_cause": root})
+    await supa.task_after_verify(action, resolved=True, escalated=False, check_text=check_text)
     return {"ok": True, "resolved": True, "checks": checks, "root_cause": root, "resolution": resolution}

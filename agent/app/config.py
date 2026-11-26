@@ -4,6 +4,10 @@ REMEDY_API_URL = os.getenv("REMEDY_API_URL", "http://localhost:5080").rstrip("/"
 SERVICE_TOKEN = os.getenv("SERVICE_TOKEN", "change-me-service-token")
 MCP_URL = os.getenv("MCP_URL", "http://localhost:8100/mcp")
 
+# Supabase (tasks + activity history). Server side only; empty = feature off, Oracle demo unchanged.
+SUPABASE_URL = (os.getenv("SUPABASE_URL") or "").strip().rstrip("/")
+SUPABASE_SERVICE_ROLE_KEY = (os.getenv("SUPABASE_SERVICE_ROLE_KEY") or "").strip()
+
 # Any OpenAI-compatible chat API (default Groq). XAI_* names are still read for backward compatibility.
 LLM_API_KEY = (os.getenv("LLM_API_KEY") or os.getenv("XAI_API_KEY") or "").strip()
 LLM_MODEL = os.getenv("LLM_MODEL") or os.getenv("XAI_MODEL") or "openai/gpt-oss-20b"
