@@ -9,6 +9,7 @@ import { type Equipment, type Lot, ago, post, useApi } from "@/lib/api";
 import { Badge, Card, Empty, ErrorBox, Loading, PageTitle, StateSignal, StatusSignal, stateColor } from "@/components/ui";
 import { DemoReset } from "@/components/DemoReset";
 import { useT } from "@/lib/i18n";
+import { CATEGORY_ORDER, categoryOf } from "@/components/machine3d/parts";
 
 const SCENARIOS: [string, string, LucideIcon][] = [
   ["lot-hold-stuck", "Lot stays on hold after SPC review", PauseCircle],
@@ -71,6 +72,7 @@ export default function Mes() {
   const [lotStatus, setLotStatus] = useState("");
   const lots = useApi<Lot[]>(`mes/lots${lotStatus ? `?status=${lotStatus}` : ""}`, 10000);
   const [busy, setBusy] = useState<string | null>(null);
+  const [type, setType] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string; id?: string } | null>(null);
 
   async function inject(s: string) {
@@ -88,7 +90,11 @@ export default function Mes() {
     }
   }
 
-  const ops = Array.from(new Set((eq.data ?? []).map((e) => e.operation)));
+  const all = eq.data ?? [];
+  const types = Array.from(new Set(all.map((e) => e.eq_type)))
+    .sort((a, b) => CATEGORY_ORDER.indexOf(categoryOf(a)) - CATEGORY_ORDER.indexOf(categoryOf(b)) || a.localeCompare(b));
+  const shown = type ? all.filter((e) => e.eq_type === type) : all;
+  const groups = CATEGORY_ORDER.map((c) => [c, shown.filter((e) => categoryOf(e.eq_type) === c)] as const).filter(([, l]) => l.length);
   const alarms = (eq.data ?? []).filter((e) => e.heartbeat_age_sec > 600 || e.interface_status !== "Online" || e.state === "Down").length;
 
   return (
@@ -98,11 +104,25 @@ export default function Mes() {
 
       {eq.error ? <ErrorBox error={eq.error} onRetry={eq.reload} /> : !eq.data ? <Loading /> : (
         <div className="space-y-5">
-          {ops.map((op) => (
-            <div key={op}>
-              <div className="mb-2 text-sm font-semibold text-zinc-400">{op.replace("_", " ")}</div>
+          <div role="radiogroup" aria-label={t("Machine type")} className="flex flex-wrap gap-1.5">
+            {[["", t("All types"), all.length] as const, ...types.map((ty) => [ty, ty, all.filter((e) => e.eq_type === ty).length] as const)].map(([id, label, n]) => {
+              const bad = all.some((e) => (!id || e.eq_type === id) && (e.heartbeat_age_sec > 600 || e.interface_status !== "Online" || e.state === "Down"));
+              return (
+                <button key={id || "all"} role="radio" aria-checked={type === id} onClick={() => setType(id)}
+                        className={`inline-flex h-8 items-center gap-1.5 rounded border px-3 text-sm transition-colors ${type === id ? "border-accent bg-accent/10 font-semibold text-zinc-100" : "border-line bg-panel text-zinc-400 hover:border-zinc-600"}`}>
+                  {bad && <span className="h-2 w-2 rounded-full bg-alarm" />}{label}<span className="text-xs text-zinc-500">{n}</span>
+                </button>
+              );
+            })}
+          </div>
+          {groups.map(([cat, list]) => (
+            <div key={cat}>
+              <div className="mb-2 flex items-baseline gap-2 border-b border-line pb-1">
+                <span className="text-sm font-semibold text-zinc-300">{t(cat)}</span>
+                <span className="text-xs text-zinc-500">{t("{n} machines", { n: list.length })} · {Array.from(new Set(list.map((e) => e.operation.replace("_", " ")))).join(", ")}</span>
+              </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
-                {eq.data!.filter((e) => e.operation === op).map((e) => <Tile key={e.equipment_id} e={e} />)}
+                {list.map((e) => <Tile key={e.equipment_id} e={e} />)}
               </div>
             </div>
           ))}
