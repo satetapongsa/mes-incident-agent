@@ -32,7 +32,8 @@ function Tile({ e }: { e: Equipment }) {
   const ifOk = e.interface_status === "Online";
   const alarm = stale || !ifOk || e.state === "Down";
   return (
-    <div className={`overflow-hidden rounded border ${alarm ? "border-alarm border-2" : "border-line"} bg-panel`}>
+    <Link href={`/mes/${e.equipment_id}`} title={t("Open the 3D model of {id}", { id: e.equipment_id })}
+          className={`block overflow-hidden rounded border transition-colors hover:border-accent ${alarm ? "border-alarm border-2" : "border-line"} bg-panel`}>
       <div className={`h-1 ${bar[stateColor[e.state]] ?? bar.gray}`} />
       <div className="p-3">
         <div className="flex items-center justify-between gap-2">
@@ -60,7 +61,7 @@ function Tile({ e }: { e: Equipment }) {
           </div>
         </div>
       </div>
-    </div>
+    </Link>
   );
 }
 

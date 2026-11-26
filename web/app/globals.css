@@ -107,3 +107,60 @@ body {
     @apply font-semibold text-zinc-100;
   }
 }
+
+/* ---------- 3D machine blueprint (always blueprint colors, in both themes) ---------- */
+.bp-frame {
+  background: #06182f;
+  border: 1px solid #1f4f80;
+  border-radius: 4px;
+  font-family: var(--font-mono), ui-monospace, monospace;
+}
+.bp-btn {
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid #2f6eaa;
+  border-radius: 3px;
+  background: rgba(6, 24, 47, 0.85);
+  color: #bfe6ff;
+  font-size: 12px;
+  font-weight: 600;
+}
+.bp-btn:hover { background: #0c2a4f; }
+.bp-btn-on { background: #8fd3ff; color: #06182f; border-color: #8fd3ff; }
+.bp-btn-on:hover { background: #bfe6ff; }
+.bp-legend {
+  display: flex; gap: 10px; padding: 6px 10px; border: 1px solid #1f4f80; border-radius: 3px;
+  background: rgba(6, 24, 47, 0.85); color: #bfe6ff; font-size: 11px;
+}
+.bp-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.bp-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; }
+.bp-titleblock {
+  position: absolute; right: 12px; bottom: 12px; min-width: 210px; border: 1px solid #8fd3ff;
+  background: rgba(6, 24, 47, 0.9); color: #bfe6ff; font-size: 11px; pointer-events: none;
+}
+.bp-tb-row { display: flex; justify-content: space-between; gap: 12px; padding: 3px 8px; border-top: 1px solid #1f4f80; }
+.bp-tb-row:first-child { border-top: 0; }
+.bp-tb-row span { color: #6fa8d6; }
+.bp-tb-row b { color: #e6f6ff; font-weight: 600; }
+.bp-label {
+  white-space: nowrap; font-family: var(--font-sans), sans-serif; font-size: 11px; color: #bfe6ff;
+  background: rgba(6, 24, 47, 0.75); border: 1px solid rgba(143, 211, 255, 0.35); padding: 1px 6px; border-radius: 2px;
+}
+.bp-hover {
+  white-space: nowrap; font-family: var(--font-sans), sans-serif; font-size: 12px; font-weight: 600; color: #06182f;
+  background: #ffffff; padding: 2px 8px; border-radius: 2px; transform: translateY(22px); display: inline-block;
+}
+.fault-pin {
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; cursor: pointer;
+  font-family: var(--font-sans), sans-serif; font-size: 12px; font-weight: 700; padding: 3px 9px 3px 3px; border-radius: 999px;
+}
+.fault-pin-alarm { background: #ff3355; color: #fff; box-shadow: 0 0 0 0 rgba(255, 51, 85, 0.7); animation: pin-pulse 1.4s infinite; }
+.fault-pin-warn { background: #ffb020; color: #1b1300; box-shadow: 0 0 0 0 rgba(255, 176, 32, 0.7); animation: pin-pulse 2s infinite; }
+.fault-pin-dot {
+  display: grid; place-items: center; width: 18px; height: 18px; border-radius: 999px; background: rgba(0, 0, 0, 0.25); font-size: 12px;
+}
+@keyframes pin-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(255, 51, 85, 0.6); }
+  70% { box-shadow: 0 0 0 12px rgba(255, 51, 85, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 51, 85, 0); }
+}
