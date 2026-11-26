@@ -403,8 +403,8 @@ w.MapPost("/demo/reset", async (UserReq r) =>
 {
     if (!demoResetEnabled)
         return Results.Json(new { error = "Demo reset is turned off (DEMO_RESET_ENABLED is not true)" }, statusCode: 403);
-    if (string.IsNullOrWhiteSpace(r.User) || !Regex.IsMatch(r.User, "^[A-Za-z0-9_.-]{1,60}$"))
-        return Results.BadRequest(new { error = "user must be 1-60 letters, digits, '_', '.' or '-'" });
+    if (string.IsNullOrWhiteSpace(r.User) || !Regex.IsMatch(r.User, "^[A-Za-z0-9_.@+-]{1,60}$"))
+        return Results.BadRequest(new { error = "user must be 1-60 letters, digits or _ . @ + -" });
     if (!await demoResetLock.WaitAsync(0))
         return Results.Json(new { error = "A demo reset is already running" }, statusCode: 409);
     try

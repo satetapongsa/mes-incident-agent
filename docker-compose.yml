@@ -83,6 +83,8 @@ services:
       AGENT_TIMEOUT_SEC: ${AGENT_TIMEOUT_SEC:-90}
       AUTO_AGENT: ${AUTO_AGENT:-false}
       AUTO_POLL_SEC: ${AUTO_POLL_SEC:-20}
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
     ports:
       - "8000:8000"
     volumes:
@@ -125,6 +127,10 @@ services:
     environment:
       <<: *service-env
       AGENT_URL: http://agent:8000
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY:-}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
       HOSTNAME: 0.0.0.0
       PORT: "3000"
     ports:
