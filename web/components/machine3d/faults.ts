@@ -83,13 +83,20 @@ export function findFaults(model: MachineModel, eq: EquipmentData, tickets: Open
     add("work_area", "warn", "{n} lot(s) on hold here: {lots}", { n: held.length, lots: held.map((l) => `${l.lot_id} ${l.hold_code ?? ""}`).join(", ") });
   }
 
+  // A ticket made from the 3D view names the part in its summary: match that first, then category / keywords.
+  const sorted = [...model.parts].filter((p) => !p.shell).sort((a, b) => b.name.length - a.name.length);
   for (const i of tickets) {
-    const role = roleOfTicket(i);
-    if (!role) continue;
-    const id = byRole(role);
+    const text = i.summary.toLowerCase();
+    const id = sorted.find((p) => text.includes(p.name.toLowerCase()))?.id ?? (() => {
+      const role = roleOfTicket(i);
+      return role ? byRole(role) : undefined;
+    })();
     if (!id) continue;
-    if (!out.has(id)) add(role, i.priority <= 2 ? "alarm" : "warn", "Open ticket: {s}", { s: i.summary.slice(0, 80) });
-    out.get(id)?.tickets.push(i.incident_id);
+    if (!out.has(id)) {
+      out.set(id, { partId: id, level: i.priority <= 2 ? "alarm" : "warn", reason: "Open ticket: {s}",
+                    vars: { s: i.summary.slice(0, 80) }, tickets: [] });
+    }
+    out.get(id)!.tickets.push(i.incident_id);
   }
   return [...out.values()];
 }
