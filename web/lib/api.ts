@@ -56,21 +56,35 @@ export function useApi<T>(path: string | null, refreshMs?: number) {
   return { data, error, loading, reload: load };
 }
 
-export function useUser(): [string, (u: string) => void] {
-  const [user, setUser] = useState("sup_chaiwat");
+export type Role = "operator" | "engineer" | "supervisor" | "admin";
+export interface Me { id: string | null; email: string; full_name: string; app_role: Role; local: boolean }
+interface MeResp { signed_in: boolean; auth_enabled: boolean; user?: Me }
+
+const RANK: Record<Role, number> = { operator: 1, engineer: 2, supervisor: 3, admin: 4 };
+export const canDo = (me: Me | null | undefined, role: Role) => !!me && RANK[me.app_role] >= RANK[role];
+
+let meCache: Promise<MeResp> | null = null;
+
+/** The signed-in account (from the server session). */
+export function useMe() {
+  const [me, setMe] = useState<Me | null>(null);
+  const [authEnabled, setAuthEnabled] = useState(false);
   useEffect(() => {
-    const u = localStorage.getItem("mia_user");
-    if (u) setUser(u);
-    const on = () => setUser(localStorage.getItem("mia_user") || "sup_chaiwat");
-    window.addEventListener("mia-user", on);
-    return () => window.removeEventListener("mia-user", on);
+    meCache ??= api<MeResp>("auth/me").catch(() => ({ signed_in: false, auth_enabled: false }));
+    meCache.then((r) => {
+      setMe(r.user ?? null);
+      setAuthEnabled(r.auth_enabled);
+    });
   }, []);
-  const save = (u: string) => {
-    localStorage.setItem("mia_user", u);
-    setUser(u);
-    window.dispatchEvent(new Event("mia-user"));
-  };
-  return [user, save];
+  return { me, authEnabled };
+}
+
+export const resetMe = () => { meCache = null; };
+
+/** Name shown as "who does it". The server ignores it and uses the session; kept for older components. */
+export function useUser(): [string, (u: string) => void] {
+  const { me } = useMe();
+  return [me?.email ?? "", () => {}];
 }
 
 export function ago(ts?: string | null): string {

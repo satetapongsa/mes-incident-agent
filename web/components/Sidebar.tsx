@@ -3,19 +3,23 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
-  BarChart3, BookOpen, Bot, BrainCircuit, ClipboardCheck, Database, Factory, LayoutDashboard, Menu, ScrollText, TicketCheck,
-  UserRound, Wrench, X, type LucideIcon,
+  BarChart3, BookOpen, Bot, BrainCircuit, ClipboardCheck, Database, Factory, History, KanbanSquare, LayoutDashboard, LogOut,
+  Menu, MessageSquareText, ScrollText, TicketCheck, UserRound, Users, Wrench, X, type LucideIcon,
 } from "lucide-react";
-import { post, useApi, useUser } from "@/lib/api";
+import { post, resetMe, useApi, useMe } from "@/lib/api";
 
 const NAV: [string, string, LucideIcon][] = [
   ["/", "Dashboard", LayoutDashboard],
   ["/incidents", "Incidents", TicketCheck],
   ["/approvals", "Approvals", ClipboardCheck],
+  ["/tasks", "Tasks", KanbanSquare],
+  ["/assistant", "Assistant", MessageSquareText],
   ["/mes", "Shop floor", Factory],
   ["/analysis", "Analysis", BarChart3],
+  ["/team", "Team", Users],
+  ["/activity", "Activity", History],
   ["/skills", "Agent skills", BookOpen],
-  ["/audit", "Audit log", ScrollText],
+  ["/audit", "MES audit log", ScrollText],
 ];
 
 interface AutoView { enabled: boolean; current_incident: string | null; handled_count: number; last_error: string | null }
@@ -81,17 +85,43 @@ function SystemStatus() {
 }
 
 function UserBox() {
-  const [user, setUser] = useUser();
+  const { me } = useMe();
+  async function signOut() {
+    await post("auth/logout").catch(() => {});
+    resetMe();
+    window.location.href = "/login";
+  }
   return (
-    <label className="block rounded-md border border-line bg-ink p-3">
+    <div className="rounded-md border border-line bg-ink p-3">
       <span className="label mb-2 flex items-center gap-1.5"><UserRound className="h-3.5 w-3.5" /> Signed in as</span>
-      <input className="input h-8 w-full" value={user} onChange={(e) => setUser(e.target.value)} title="Name written to the audit log" />
-    </label>
+      {!me ? <div className="text-sm text-zinc-500">...</div> : me.local ? (
+        <div className="text-sm text-zinc-400" title="Supabase is not configured: no sign-in, everybody is admin">
+          Local demo mode
+        </div>
+      ) : (
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-sm font-medium text-zinc-100" title={me.email}>{me.full_name || me.email}</div>
+            <div className="text-xs capitalize text-accent">{me.app_role}</div>
+          </div>
+          <button className="btn-ghost h-8 w-8 px-0" onClick={signOut} title="Sign out" aria-label="Sign out">
+            <LogOut className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
 
+export const AUTH_PAGES = ["/login", "/signup"];
+
 export default function Sidebar() {
   const path = usePathname();
+  if (AUTH_PAGES.includes(path)) return null;
+  return <SidebarInner path={path} />;
+}
+
+function SidebarInner({ path }: { path: string }) {
   const [open, setOpen] = useState(false);
   const { data: kpi } = useApi<{ pending_approvals: number }>("analytics/kpis", 15000);
 

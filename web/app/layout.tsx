@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, IBM_Plex_Sans, IBM_Plex_Sans_Thai } from "next/font/google";
-import Sidebar from "@/components/Sidebar";
+import Shell from "@/components/Shell";
 import "./globals.css";
 
 const sans = IBM_Plex_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-sans" });
@@ -16,13 +16,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${sans.variable} ${thai.variable} ${mono.variable}`}>
       <body className="min-h-screen">
-        <Sidebar />
-        <div className="lg:pl-60">
-          <main className="mx-auto max-w-[1400px] px-4 py-6 lg:px-8">{children}</main>
-          <footer className="mx-auto max-w-[1400px] px-4 pb-6 text-xs text-zinc-600 lg:px-8">
-            Demo system. Remedy and Opcenter are simulated (no vendor code). Every agent action needs human approval.
-          </footer>
-        </div>
+        <Shell>{children}</Shell>
       </body>
     </html>
   );
