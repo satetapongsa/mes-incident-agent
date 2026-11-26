@@ -7,6 +7,7 @@ import { CameraControls, Edges, Grid } from "@react-three/drei";
 import { forwardRef, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import * as THREE from "three";
 import type { Fault } from "./faults";
+import { bounds, type Vec3 } from "./kit";
 import type { MachineModel, Part, Shape } from "./parts";
 
 const C = {
@@ -45,6 +46,18 @@ function ShapeGeometry({ s }: { s: Shape }) {
 function topOf(p: Part) {
   const ys = p.shapes.map((s) => (s.pos?.[1] ?? 0) + (s.kind === "box" ? s.size[1] / 2 : s.kind === "cyl" ? s.h / 2 : s.kind === "torus" ? s.tube : s.r));
   return Math.max(...ys, 0.05);
+}
+
+/** Camera that frames the whole machine (or the spread-out anatomy view), from the model's size. */
+function framing(model: MachineModel, e: number) {
+  const { min, max } = bounds(model.parts, e);
+  const c: Vec3 = [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2];
+  const r = Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2]) / 2;
+  const dist = (r / Math.sin((38 * Math.PI) / 360)) * 0.66;
+  const dir: Vec3 = [0.6, 0.45, 0.66];
+  const n = Math.hypot(...dir);
+  const eye: Vec3 = [c[0] + (dir[0] / n) * dist, c[1] + (dir[1] / n) * dist, c[2] + (dir[2] / n) * dist];
+  return { c, eye, dist, r };
 }
 
 function lampColor(i: number, state: string, hasFault: boolean) {
@@ -91,13 +104,14 @@ const PartMesh = forwardRef<THREE.Group, {
         else if (ref) ref.current = g;
       }}
       position={p.pos}
+      rotation={p.rot}
       onPointerOver={stop(() => onOver(p.id))}
       onPointerOut={stop(() => onOver(null))}
       onClick={stop(() => onPick(p.id))}
       onDoubleClick={stop(() => onDouble(p.id))}
     >
       {p.shapes.map((s, i) => {
-        const lamp = p.role === "tower" && i > 0 ? lampColor(i, state, anyFault) : null;
+        const lamp = p.role === "tower" && i >= 1 && i <= 3 ? lampColor(i, state, anyFault) : null;
         return (
           <mesh key={i} position={s.pos} rotation={"rot" in s && s.rot ? s.rot : undefined}>
             <ShapeGeometry s={s} />
@@ -125,6 +139,7 @@ function Scene({ model, faults, state, selected, onSelect, onDouble, explode, an
   const faultBy = useMemo(() => Object.fromEntries(faults.map((f) => [f.partId, f])), [faults]);
   const tops = useMemo(() => Object.fromEntries(model.parts.map((p) => [p.id, topOf(p)])), [model]);
   const v = useMemo(() => new THREE.Vector3(), []);
+  const big = framing(model, 0).r > 2;
 
   useEffect(() => {
     gl.domElement.style.cursor = hover ? "pointer" : "grab";
@@ -139,10 +154,13 @@ function Scene({ model, faults, state, selected, onSelect, onDouble, explode, an
     }
   }, [selected]);
   // whole machine in view; pull back further when the parts are spread apart
+  const view = useMemo(() => ({ normal: framing(model, 0), anatomy: framing(model, 1) }), [model]);
+  const first = useRef(true);
   useEffect(() => {
-    if (anatomy) controls.current?.setLookAt(4.4, 3.3, 4.6, 0.75, 0.85, 0.15, true);
-    else controls.current?.setLookAt(2.7, 2.1, 3.1, 0.15, 0.75, 0, true);
-  }, [resetKey, anatomy]);
+    const f = anatomy ? view.anatomy : view.normal;
+    controls.current?.setLookAt(...f.eye, ...f.c, !first.current);
+    first.current = false;
+  }, [resetKey, anatomy, view]);
 
   useFrame((_, dt) => {
     if (autoRotate && !reduced && controls.current && !selected) controls.current.azimuthAngle += dt * 0.15;
@@ -165,15 +183,16 @@ function Scene({ model, faults, state, selected, onSelect, onDouble, explode, an
   return (
     <>
       <color attach="background" args={[C.bg]} />
-      <fog attach="fog" args={[C.bg, 7, 14]} />
-      <Grid position={[0, -0.061, 0]} args={[20, 20]} cellSize={0.1} cellThickness={0.6} cellColor="#16406e"
-            sectionSize={0.5} sectionThickness={1.1} sectionColor="#2f6eaa" fadeDistance={9} fadeStrength={1.5} infiniteGrid />
+      <fog attach="fog" args={[C.bg, view.anatomy.dist * 1.1, view.anatomy.dist * 2.6]} />
+      <Grid position={[0, -0.063, 0]} args={[20, 20]} cellSize={big ? 0.25 : 0.1} cellThickness={0.6} cellColor="#16406e"
+            sectionSize={big ? 1 : 0.5} sectionThickness={1.1} sectionColor="#2f6eaa" fadeDistance={view.anatomy.dist * 2.2}
+            fadeStrength={1.5} infiniteGrid />
       {model.parts.map((p) => (
         <PartMesh key={p.id} ref={(g) => { refs.current[p.id] = g; }} p={p} fault={faultBy[p.id]} explode={explode} xray={xray}
                   hovered={hover === p.id} selected={selected === p.id} state={state} anyFault={faults.length > 0} reduced={reduced}
                   onOver={setHover} onPick={(id) => onSelect(id)} onDouble={onDouble} />
       ))}
-      <CameraControls ref={controls} makeDefault minDistance={0.6} maxDistance={8} smoothTime={0.35} maxPolarAngle={Math.PI * 0.49} />
+      <CameraControls ref={controls} makeDefault minDistance={0.3} maxDistance={view.anatomy.dist * 2.5} smoothTime={0.35} maxPolarAngle={Math.PI * 0.49} />
     </>
   );
 }
@@ -219,7 +238,7 @@ export default function MachineViewer(props: ViewerProps) {
 
   return (
     <div className="bp-frame relative h-full w-full overflow-hidden">
-      <Canvas dpr={[1, 2]} camera={{ position: [2.7, 2.1, 3.1], fov: 38, near: 0.05, far: 50 }}
+      <Canvas dpr={[1, 2]} camera={{ position: framing(model, 0).eye, fov: 38, near: 0.02, far: 120 }}
               onPointerMissed={() => onSelect(null)} gl={{ antialias: true }}
               onCreated={({ gl: r }) => { requestAnimationFrame(() => setReady(true)); r.setClearColor(C.bg); }}>
         <Scene {...props} explode={explode} anatomy={anatomy} xray={xray} autoRotate={autoRotate} resetKey={resetKey}
