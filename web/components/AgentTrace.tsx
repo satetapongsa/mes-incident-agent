@@ -7,6 +7,7 @@ import {
 import type { Step } from "@/lib/api";
 import { Badge, Json, RiskBadge } from "./ui";
 import Markdown from "./Markdown";
+import { useT } from "@/lib/i18n";
 
 const STYLE: Record<string, { label: string; icon: LucideIcon; color: string }> = {
   thought: { label: "Reasoning", icon: MessageSquareText, color: "text-zinc-400" },
@@ -29,6 +30,7 @@ function Toggle({ open, onClick, children }: { open: boolean; onClick: () => voi
 }
 
 function Body({ s }: { s: Step }) {
+  const t = useT();
   const c = s.content ?? {};
   const [open, setOpen] = useState(false);
   switch (s.step_type) {
@@ -39,9 +41,9 @@ function Body({ s }: { s: Step }) {
       return (
         <div className="space-y-1">
           <div className="text-sm"><span className="mono font-medium text-violet-300">{c.skill}</span>
-            <span className="ml-2 text-xs text-zinc-500">{c.phase === "triage" ? "triage" : "runbook"}</span></div>
+            <span className="ml-2 text-xs text-zinc-500">{c.phase === "triage" ? t("triage") : t("runbook")}</span></div>
           <p className="text-xs text-zinc-500">{c.description}</p>
-          {c.content && <Toggle open={open} onClick={() => setOpen(!open)}>{open ? "Hide SKILL.md" : "Show SKILL.md"}</Toggle>}
+          {c.content && <Toggle open={open} onClick={() => setOpen(!open)}>{open ? t("Hide SKILL.md") : t("Show SKILL.md")}</Toggle>}
           {open && <div className="max-h-80 overflow-auto rounded border border-line bg-ink p-3"><Markdown text={c.content} /></div>}
         </div>
       );
@@ -50,7 +52,7 @@ function Body({ s }: { s: Step }) {
         <div className="space-y-1 text-sm">
           <div className="flex flex-wrap items-center gap-2">
             <span className="mono font-medium text-sky-300">{c.tool}</span>
-            {c.n && <span className="text-xs text-zinc-500">call {c.n} of {c.max}</span>}
+            {c.n && <span className="text-xs text-zinc-500">{t("call {n} of {max}", { n: c.n, max: c.max })}</span>}
             {c.phase === "verify" && <Badge color="teal">verify</Badge>}
           </div>
           <code className="mono block truncate text-zinc-500">{JSON.stringify(c.args)}</code>
@@ -61,8 +63,8 @@ function Body({ s }: { s: Step }) {
         <div className="space-y-1 text-sm">
           <div className="flex items-center gap-2">
             <span className="mono text-emerald-300">{c.tool}</span>
-            {c.ok ? <Badge color="green">OK</Badge> : <Badge color="red"><CircleX className="h-3 w-3" /> error</Badge>}
-            <Toggle open={open} onClick={() => setOpen(!open)}>data</Toggle>
+            {c.ok ? <Badge color="green">OK</Badge> : <Badge color="red"><CircleX className="h-3 w-3" /> {t("error")}</Badge>}
+            <Toggle open={open} onClick={() => setOpen(!open)}>{t("data")}</Toggle>
           </div>
           {open && <Json value={c.result} />}
         </div>
@@ -73,7 +75,7 @@ function Body({ s }: { s: Step }) {
           <div className="flex flex-wrap items-center gap-2">
             <span className="mono font-medium text-accent">{c.action_type}</span>
             <RiskBadge r={c.risk} />
-            <Badge color="orange">Action #{c.action_id} waiting for approval</Badge>
+            <Badge color="orange">{t("Action #{n} waiting for approval", { n: c.action_id })}</Badge>
           </div>
           <p className="text-zinc-300">{c.reason}</p>
           <code className="mono block text-zinc-500">{JSON.stringify(c.params)}</code>
@@ -82,7 +84,7 @@ function Body({ s }: { s: Step }) {
     case "verify":
       return (
         <p className="flex flex-wrap items-center gap-2 text-sm">
-          {c.ok ? <Badge color="green">Verified</Badge> : <Badge color="red">Not verified</Badge>}
+          {c.ok ? <Badge color="green">{t("Verified")}</Badge> : <Badge color="red">{t("Not verified")}</Badge>}
           <span className="text-zinc-300">{c.text}</span>
         </p>
       );
@@ -90,13 +92,13 @@ function Body({ s }: { s: Step }) {
       return (
         <div className="space-y-1 text-sm text-zinc-300">
           <div className="flex flex-wrap gap-2">
-            <Badge color={c.status === "Completed" || c.status === "Resolved" ? "green" : c.status === "Escalated" ? "purple" : "red"}>{c.status}</Badge>
+            <Badge color={c.status === "Completed" || c.status === "Resolved" ? "green" : c.status === "Escalated" ? "purple" : "red"}>{t(c.status)}</Badge>
             {c.skill_used && <Badge color="purple">{c.skill_used}</Badge>}
-            {c.tool_calls !== undefined && <Badge>{c.tool_calls} tool calls</Badge>}
-            {c.llm_mode && <Badge>{c.llm_mode === "llm" ? "LLM" : "mock"}</Badge>}
+            {c.tool_calls !== undefined && <Badge>{t("{n} tool calls", { n: c.tool_calls })}</Badge>}
+            {c.llm_mode && <Badge>{c.llm_mode === "llm" ? "LLM" : t("offline")}</Badge>}
           </div>
           {c.summary && <p>{c.summary}</p>}
-          {c.root_cause && <p className="text-xs text-zinc-500">Root cause: {c.root_cause}</p>}
+          {c.root_cause && <p className="text-xs text-zinc-500">{t("Root cause")}: {c.root_cause}</p>}
         </div>
       );
     default:
@@ -105,6 +107,7 @@ function Body({ s }: { s: Step }) {
 }
 
 export default function AgentTrace({ steps, running }: { steps: Step[]; running: boolean }) {
+  const t = useT();
   return (
     <ol className="relative space-y-0">
       {steps.map((s, i) => {
@@ -119,7 +122,7 @@ export default function AgentTrace({ steps, running }: { steps: Step[]; running:
             </div>
             <div className={`min-w-0 flex-1 rounded-md border px-3 py-2 ${s.step_type === "proposal" ? "border-accent/50 bg-accent/5" : "border-line bg-ink"}`}>
               <div className="mb-1 flex items-center gap-2 text-xs text-zinc-500">
-                <span className="font-medium text-zinc-400">{st.label}</span>
+                <span className="font-medium text-zinc-400">{t(st.label)}</span>
                 <span className="mono">#{s.step_no}</span>
                 <span className="ml-auto mono">{new Date(s.created_at).toLocaleTimeString("en-GB")}</span>
               </div>
@@ -130,7 +133,7 @@ export default function AgentTrace({ steps, running }: { steps: Step[]; running:
       })}
       {running && (
         <li className="flex items-center gap-3 pl-1 text-sm text-accent">
-          <Loader2 className="h-5 w-5 animate-spin" /> Agent is working
+          <Loader2 className="h-5 w-5 animate-spin" /> {t("AI is working")}
         </li>
       )}
     </ol>
@@ -147,6 +150,7 @@ const ACTION_TEXT: Record<string, string> = {
 
 /** One-glance summary of a run: what the agent found, what it proposes, and what the user should do next. */
 export function RunSummary({ steps, running, pendingApproval }: { steps: Step[]; running: boolean; pendingApproval: boolean }) {
+  const t = useT();
   if (running || steps.length === 0) return null;
   const finals = steps.filter((s) => s.step_type === "final").map((s) => s.content);
   const run = finals[0] ?? {};
@@ -155,28 +159,28 @@ export function RunSummary({ steps, running, pendingApproval }: { steps: Step[];
   const verified = steps.some((s) => s.step_type === "verify" && s.content?.ok);
   const secs = Math.max(0, Math.round((new Date(steps[steps.length - 1].created_at).getTime() - new Date(steps[0].created_at).getTime()) / 1000));
 
-  let tone = "border-line bg-raised", Icon: LucideIcon = Flag, headline = "Run finished";
+  let tone = "border-line bg-raised", Icon: LucideIcon = Flag, headline = t("Run finished");
   if (last.status === "Resolved" || verified) {
-    tone = "border-emerald-800 bg-emerald-950/30"; Icon = CircleCheck; headline = "Fixed and verified by the agent - ticket resolved";
+    tone = "border-emerald-800 bg-emerald-950/30"; Icon = CircleCheck; headline = t("Fixed and verified by the AI - ticket resolved");
   } else if (last.status === "Escalated") {
-    tone = "border-violet-800 bg-violet-950/30"; Icon = Hand; headline = `Handed over to ${proposal?.params?.group_name ?? "the support group"}`;
+    tone = "border-violet-800 bg-violet-950/30"; Icon = Hand; headline = t("Handed over to {g}", { g: proposal?.params?.group_name ?? t("the support group") });
   } else if (pendingApproval && proposal) {
-    tone = "border-accent/60 bg-accent/[0.06]"; Icon = Hand; headline = "Waiting for your approval - see the proposed action above";
+    tone = "border-accent/60 bg-accent/[0.06]"; Icon = Hand; headline = t("Waiting for your approval - see the proposed fix above");
   } else if (run.status === "Failed" || run.status === "Timeout") {
-    tone = "border-rose-900 bg-rose-950/30"; Icon = AlertOctagon; headline = `Run ${String(run.status).toLowerCase()} - check the notices below`;
+    tone = "border-rose-900 bg-rose-950/30"; Icon = AlertOctagon; headline = t("Run {s} - check the notices below", { s: t(String(run.status)) });
   }
 
   return (
     <div className={`mb-4 rounded-md border p-4 ${tone}`}>
       <div className="flex items-center gap-2 font-semibold text-zinc-50"><Icon className="h-5 w-5" /> {headline}</div>
       <dl className="mt-3 grid gap-x-3 gap-y-1.5 text-sm sm:grid-cols-[130px_1fr]">
-        {run.root_cause && (<><dt className="text-zinc-500">Root cause</dt><dd className="text-zinc-200">{run.root_cause}</dd></>)}
-        {proposal && (<><dt className="text-zinc-500">Proposed fix</dt>
-          <dd className="text-zinc-200">{ACTION_TEXT[proposal.action_type] ?? proposal.action_type}
+        {run.root_cause && (<><dt className="text-zinc-500">{t("Root cause")}</dt><dd className="text-zinc-200">{run.root_cause}</dd></>)}
+        {proposal && (<><dt className="text-zinc-500">{t("Proposed fix")}</dt>
+          <dd className="text-zinc-200">{t(ACTION_TEXT[proposal.action_type] ?? proposal.action_type)}
             <span className="mono ml-2 text-zinc-500">{Object.values(proposal.params ?? {}).filter((v) => typeof v === "string" && v.length < 40).join(", ")}</span></dd></>)}
-        <dt className="text-zinc-500">Runbook</dt><dd className="mono text-zinc-300">{run.skill_used ?? "none (escalated)"}</dd>
-        <dt className="text-zinc-500">Effort</dt>
-        <dd className="text-zinc-400">{run.tool_calls ?? "-"} tool calls, {secs} s, {run.llm_mode === "llm" ? "LLM" : "mock planner"}</dd>
+        <dt className="text-zinc-500">{t("Runbook")}</dt><dd className="mono text-zinc-300">{run.skill_used ?? t("none (escalated)")}</dd>
+        <dt className="text-zinc-500">{t("Effort")}</dt>
+        <dd className="text-zinc-400">{t("{n} tool calls", { n: run.tool_calls ?? "-" })}, {secs} s, {run.llm_mode === "llm" ? "LLM" : t("offline planner")}</dd>
       </dl>
     </div>
   );

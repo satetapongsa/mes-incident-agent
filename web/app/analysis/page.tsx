@@ -5,10 +5,12 @@ import { post, useApi } from "@/lib/api";
 import { Badge, Card, Empty, ErrorBox, Loading, PageTitle } from "@/components/ui";
 import { MttrChart, ParetoChart, type MttrRow, type ParetoRow } from "@/components/charts";
 import Markdown from "@/components/Markdown";
+import { useT } from "@/lib/i18n";
 
 interface Recurring { ci_name: string; category_tier3: string; occurrences: number; open_count: number; first_seen: string; last_seen: string; top_root_cause: string; avg_mttr_hours: number }
 
 export default function Analysis() {
+  const t = useT();
   const pareto = useApi<ParetoRow[]>("analytics/pareto");
   const mttr = useApi<MttrRow[]>("analytics/mttr");
   const rec = useApi<Recurring[]>("analytics/recurring");
@@ -32,7 +34,7 @@ export default function Analysis() {
     <>
       <PageTitle title="Analysis" icon={BarChart3} sub="Incident history: which problems happen most, how long they take, what keeps coming back"
                  right={<button className="btn-primary" onClick={generate} disabled={busy}>
-                   {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />} Improvement report
+                   {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />} {t("Improvement report")}
                  </button>} />
       {(report || err || busy) && (
         <Card title="Improvement report" icon={FileText} className="mb-4"
@@ -52,7 +54,7 @@ export default function Analysis() {
         {rec.error ? <div className="p-4"><ErrorBox error={rec.error} /></div> : !rec.data ? <div className="px-4"><Loading /></div> : rec.data.length === 0 ? <Empty text="No recurring issues" /> : (
           <div className="overflow-x-auto">
             <table className="tbl">
-              <thead><tr><th>Equipment</th><th>Category</th><th>Count</th><th>Open</th><th>First seen</th><th>Last seen</th><th>Avg MTTR</th><th>Most common root cause</th></tr></thead>
+              <thead><tr><th>{t("Equipment")}</th><th>{t("Category")}</th><th>{t("Count")}</th><th>{t("Open")}</th><th>{t("First seen")}</th><th>{t("Last seen")}</th><th>{t("Avg MTTR")}</th><th>{t("Most common root cause")}</th></tr></thead>
               <tbody>
                 {rec.data.map((r) => (
                   <tr key={r.ci_name + r.category_tier3}>

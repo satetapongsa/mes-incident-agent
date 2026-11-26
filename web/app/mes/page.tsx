@@ -8,6 +8,7 @@ import {
 import { type Equipment, type Lot, ago, post, useApi } from "@/lib/api";
 import { Badge, Card, Empty, ErrorBox, Loading, PageTitle, StateSignal, StatusSignal, stateColor } from "@/components/ui";
 import { DemoReset } from "@/components/DemoReset";
+import { useT } from "@/lib/i18n";
 
 const SCENARIOS: [string, string, LucideIcon][] = [
   ["lot-hold-stuck", "Lot stays on hold after SPC review", PauseCircle],
@@ -26,35 +27,36 @@ function hb(sec: number) {
 }
 
 function Tile({ e }: { e: Equipment }) {
+  const t = useT();
   const stale = e.heartbeat_age_sec > 600;
   const ifOk = e.interface_status === "Online";
   const alarm = stale || !ifOk || e.state === "Down";
   return (
-    <div className={`overflow-hidden rounded-md border ${alarm ? "border-rose-800" : "border-line"} bg-panel`}>
+    <div className={`overflow-hidden rounded border ${alarm ? "border-alarm border-2" : "border-line"} bg-panel`}>
       <div className={`h-1 ${bar[stateColor[e.state]] ?? bar.gray}`} />
       <div className="p-3">
         <div className="flex items-center justify-between gap-2">
           <span className="mono text-base font-semibold text-zinc-50">{e.equipment_id}</span>
-          {alarm && <TriangleAlert className="h-4 w-4 text-rose-400" />}
+          {alarm && <TriangleAlert className="h-5 w-5 text-alarm-text" />}
         </div>
         <div className="text-xs text-zinc-500">{e.eq_type}</div>
         <div className="mt-2.5 space-y-1.5 text-sm">
-          <div className="flex items-center justify-between"><span className="text-zinc-500">State</span><StateSignal s={e.state} /></div>
+          <div className="flex items-center justify-between"><span className="text-zinc-500">{t("State")}</span><StateSignal s={e.state} /></div>
           <div className="flex items-center justify-between">
-            <span className="flex items-center gap-1.5 text-zinc-500">{ifOk ? <Plug className="h-3.5 w-3.5" /> : <Unplug className="h-3.5 w-3.5" />}Interface</span>
-            <span className={ifOk ? "text-zinc-300" : "font-medium text-rose-400"}>{e.interface_status}</span>
+            <span className="flex items-center gap-1.5 text-zinc-500">{ifOk ? <Plug className="h-3.5 w-3.5" /> : <Unplug className="h-3.5 w-3.5" />}{t("Interface")}</span>
+            <span className={ifOk ? "text-zinc-300" : "font-semibold text-alarm-text"}>{t(e.interface_status)}</span>
           </div>
           <div className="flex items-center justify-between">
-            <span className="flex items-center gap-1.5 text-zinc-500"><Radio className="h-3.5 w-3.5" />Heartbeat</span>
-            <span className={stale ? "font-medium text-rose-400" : "text-zinc-300"}>{hb(e.heartbeat_age_sec)}</span>
+            <span className="flex items-center gap-1.5 text-zinc-500"><Radio className="h-3.5 w-3.5" />{t("Heartbeat")}</span>
+            <span className={stale ? "font-semibold text-alarm-text" : "text-zinc-300"}>{hb(e.heartbeat_age_sec)}</span>
           </div>
           <div className="flex items-center justify-between">
-            <span className="flex items-center gap-1.5 text-zinc-500"><FileCode2 className="h-3.5 w-3.5" />Recipe</span>
+            <span className="flex items-center gap-1.5 text-zinc-500"><FileCode2 className="h-3.5 w-3.5" />{t("Recipe")}</span>
             <span className="mono text-zinc-300">{e.current_recipe}</span>
           </div>
           <div className="flex items-center justify-between">
-            <span className="flex items-center gap-1.5 text-zinc-500"><Layers className="h-3.5 w-3.5" />Lots</span>
-            <span className="text-zinc-300">{e.running_lots} running, {e.queued_lots} queued</span>
+            <span className="flex items-center gap-1.5 text-zinc-500"><Layers className="h-3.5 w-3.5" />{t("Lots")}</span>
+            <span className="text-zinc-300">{t("{r} running, {q} queued", { r: e.running_lots, q: e.queued_lots })}</span>
           </div>
         </div>
       </div>
@@ -63,6 +65,7 @@ function Tile({ e }: { e: Equipment }) {
 }
 
 export default function Mes() {
+  const t = useT();
   const eq = useApi<Equipment[]>("mes/equipment", 5000);
   const [lotStatus, setLotStatus] = useState("");
   const lots = useApi<Lot[]>(`mes/lots${lotStatus ? `?status=${lotStatus}` : ""}`, 10000);
@@ -74,7 +77,7 @@ export default function Mes() {
     setMsg(null);
     try {
       const r = await post<{ incident_id: string; detail: string }>(`simulate/${s}`);
-      setMsg({ ok: true, text: `${r.detail}. New ticket:`, id: r.incident_id });
+      setMsg({ ok: true, text: `${r.detail}. ${t("New ticket")}:`, id: r.incident_id });
       eq.reload();
       lots.reload();
     } catch (e) {
@@ -89,14 +92,14 @@ export default function Mes() {
 
   return (
     <>
-      <PageTitle title="Shop floor" icon={Factory} sub="Equipment and lots (Opcenter-style MES). Updates every 5 seconds."
-                 right={eq.data && <Badge color={alarms ? "red" : "green"}>{alarms ? <ShieldAlert className="h-3.5 w-3.5" /> : <CircleCheck className="h-3.5 w-3.5" />} {alarms} equipment alarms</Badge>} />
+      <PageTitle title="Equipment & lots" icon={Factory} sub="Equipment and lots (Opcenter-style MES). Updates every 5 seconds."
+                 right={eq.data && <Badge color={alarms ? "red" : "gray"}>{alarms ? <ShieldAlert className="h-3.5 w-3.5" /> : <CircleCheck className="h-3.5 w-3.5" />} {t("{n} equipment alarms", { n: alarms })}</Badge>} />
 
       {eq.error ? <ErrorBox error={eq.error} onRetry={eq.reload} /> : !eq.data ? <Loading /> : (
         <div className="space-y-5">
           {ops.map((op) => (
             <div key={op}>
-              <div className="label mb-2">{op.replace("_", " ")}</div>
+              <div className="mb-2 text-sm font-semibold text-zinc-400">{op.replace("_", " ")}</div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
                 {eq.data!.filter((e) => e.operation === op).map((e) => <Tile key={e.equipment_id} e={e} />)}
               </div>
@@ -107,14 +110,14 @@ export default function Mes() {
 
       <Card title="Lots" icon={Layers} className="mt-6" pad={false} right={
         <select className="input h-8" value={lotStatus} onChange={(e) => setLotStatus(e.target.value)}>
-          <option value="">All statuses</option>
-          {["Waiting", "Running", "Hold", "Completed"].map((s) => <option key={s}>{s}</option>)}
+          <option value="">{t("All statuses")}</option>
+          {["Waiting", "Running", "Hold", "Completed"].map((s) => <option key={s} value={s}>{t(s)}</option>)}
         </select>
       }>
         {lots.error ? <div className="p-4"><ErrorBox error={lots.error} /></div> : !lots.data ? <div className="px-4"><Loading /></div> : lots.data.length === 0 ? <Empty text="No lots" /> : (
           <div className="max-h-[480px] overflow-auto">
             <table className="tbl">
-              <thead className="sticky top-0 z-10"><tr><th>Lot</th><th>Status</th><th>Product</th><th>Operation</th><th>Equipment</th><th>Recipe required</th><th>Qty</th><th>Hold</th><th>Updated</th></tr></thead>
+              <thead className="sticky top-0 z-10"><tr><th>{t("Lot")}</th><th>{t("Status")}</th><th>{t("Product")}</th><th>{t("Operation")}</th><th>{t("Equipment")}</th><th>{t("Recipe required")}</th><th>{t("Qty")}</th><th>{t("Hold")}</th><th>{t("Updated")}</th></tr></thead>
               <tbody>
                 {lots.data.map((l) => (
                   <tr key={l.lot_id}>
@@ -138,7 +141,7 @@ export default function Mes() {
       <DemoReset onDone={() => { setMsg(null); eq.reload(); lots.reload(); }} />
 
       <Card title="Failure simulator (for demo and testing)" icon={Zap} className="mt-6">
-        <p className="mb-3 text-sm text-zinc-500">Breaks MES data on purpose and opens a ticket the way an operator would write it.</p>
+        <p className="mb-3 text-sm text-zinc-500">{t("Breaks MES data on purpose and opens a ticket the way an operator would write it.")}</p>
         <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
           {SCENARIOS.map(([s, d, Icon]) => (
             <button key={s} className="flex items-center gap-3 rounded-md border border-line bg-raised p-3 text-left transition-colors hover:border-zinc-600 disabled:opacity-50"
@@ -147,7 +150,7 @@ export default function Mes() {
                 {busy === s ? <Loader2 className="h-4 w-4 animate-spin text-accent" /> : <Icon className="h-4 w-4 text-zinc-400" />}
               </div>
               <div className="min-w-0">
-                <div className="text-sm font-medium text-zinc-100">{d}</div>
+                <div className="text-sm font-semibold text-zinc-100">{t(d)}</div>
                 <div className="mono truncate text-zinc-500">{s}</div>
               </div>
             </button>

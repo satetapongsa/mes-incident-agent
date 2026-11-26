@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Check, CheckCircle2, Clock, KanbanSquare, Loader2, Play, ShieldCheck, Sparkles, X } from "lucide-react";
 import { ago, canDo, post, useApi, useMe } from "@/lib/api";
 import { Badge, ErrorBox, Loading, PageTitle, PriorityBadge, RiskBadge } from "@/components/ui";
+import { useT } from "@/lib/i18n";
 
 interface Task {
   id: string; incident_id: string; action_id: number | null; action_type: string | null; title: string;
@@ -21,6 +22,7 @@ const COLS: [string, string, typeof Clock][] = [
 ];
 
 function TaskCard({ t, onChange }: { t: Task; onChange: () => void }) {
+  const tr = useT();
   const { me } = useMe();
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -57,7 +59,7 @@ function TaskCard({ t, onChange }: { t: Task; onChange: () => void }) {
       </div>
       {t.ai_summary && (
         <button className="mt-2 flex items-center gap-1 text-xs text-zinc-400 hover:text-zinc-200" onClick={() => setOpen(!open)}>
-          <Sparkles className="h-3.5 w-3.5 text-accent" /> {open ? "Hide" : "Show"} AI summary
+          <Sparkles className="h-3.5 w-3.5 text-accent" /> {open ? tr("Hide AI summary") : tr("Show AI summary")}
         </button>
       )}
       {open && <pre className="mt-2 whitespace-pre-wrap rounded bg-ink p-2 text-xs text-zinc-300">{t.ai_summary}</pre>}
@@ -67,33 +69,33 @@ function TaskCard({ t, onChange }: { t: Task; onChange: () => void }) {
         {t.status === "waiting_approval" && t.action_id && (engineer ? (
           <>
             <button className="btn-ok h-8" disabled={!!busy} onClick={() => act("approve", `actions/${t.action_id}/approve`)}>
-              {busy === "approve" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} Approve
+              {busy === "approve" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} {tr("Approve")}
             </button>
             <button className="btn-bad h-8" disabled={!!busy}
                     onClick={() => act("reject", `actions/${t.action_id}/reject`, { comment: "Rejected from the task board" })}>
-              {busy === "reject" ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />} Reject
+              {busy === "reject" ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />} {tr("Reject")}
             </button>
           </>
-        ) : <span className="text-xs text-zinc-500">Needs an engineer to approve</span>)}
+        ) : <span className="text-xs text-zinc-500">{tr("Needs an engineer to approve")}</span>)}
         {t.status === "todo" && (
           <button className="btn h-8" disabled={!!busy} onClick={() => act("start", `tasks/${t.id}/start`)}>
-            {busy === "start" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />} Start
+            {busy === "start" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />} {tr("Start")}
           </button>
         )}
         {t.status === "in_progress" && !askNote && (
-          <button className="btn-ok h-8" onClick={() => setAskNote(true)}><CheckCircle2 className="h-4 w-4" /> Done</button>
+          <button className="btn-ok h-8" onClick={() => setAskNote(true)}><CheckCircle2 className="h-4 w-4" /> {tr("Done")}</button>
         )}
       </div>
       {t.status === "in_progress" && askNote && (
         <div className="mt-2 space-y-2">
-          <textarea className="input w-full text-sm" rows={3} maxLength={2000} placeholder="What was done? (goes to the ticket as resolution)"
+          <textarea className="input w-full text-sm" rows={3} maxLength={2000} placeholder={tr("What was done? (goes to the ticket as resolution)")}
                     value={note} onChange={(e) => setNote(e.target.value)} />
           <div className="flex gap-2">
             <button className="btn-ok h-8" disabled={!!busy || note.trim().length < 5}
                     onClick={() => act("done", `tasks/${t.id}/done`, { note })}>
-              {busy === "done" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} Finish and resolve ticket
+              {busy === "done" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} {tr("Finish and resolve ticket")}
             </button>
-            <button className="btn h-8" onClick={() => setAskNote(false)}>Cancel</button>
+            <button className="btn h-8" onClick={() => setAskNote(false)}>{tr("Cancel")}</button>
           </div>
         </div>
       )}
@@ -103,6 +105,7 @@ function TaskCard({ t, onChange }: { t: Task; onChange: () => void }) {
 }
 
 export default function Tasks() {
+  const t = useT();
   const [scope, setScope] = useState("all");
   const tasks = useApi<Task[]>(`tasks?scope=${scope}`, 8000);
   const list = tasks.data ?? [];
@@ -113,24 +116,24 @@ export default function Tasks() {
                  sub="The agent turns every ticket into a task for the right department. People only approve, start and finish."
                  right={
                    <select className="input h-8" value={scope} onChange={(e) => setScope(e.target.value)}>
-                     <option value="all">All departments</option>
-                     <option value="dept">My departments</option>
-                     <option value="mine">Assigned to me</option>
+                     <option value="all">{t("All departments")}</option>
+                     <option value="dept">{t("My departments")}</option>
+                     <option value="mine">{t("Assigned to me")}</option>
                    </select>
                  } />
       {tasks.error ? <ErrorBox error={tasks.error} onRetry={tasks.reload} /> : !tasks.data ? <Loading /> : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           {COLS.map(([status, label, Icon]) => {
-            const items = list.filter((t) => t.status === status).slice(0, status === "done" ? 15 : 100);
+            const items = list.filter((x) => x.status === status).slice(0, status === "done" ? 15 : 100);
             return (
               <section key={status} className="rounded-md border border-line bg-ink/60 p-3">
                 <div className="mb-3 flex items-center gap-2 text-sm font-medium text-zinc-200">
-                  <Icon className="h-4 w-4 text-accent" /> {label}
-                  <span className="ml-auto rounded bg-raised px-1.5 text-xs text-zinc-400">{list.filter((t) => t.status === status).length}</span>
+                  <Icon className="h-4 w-4 text-accent" /> {t(label)}
+                  <span className="ml-auto rounded bg-raised px-1.5 text-xs text-zinc-400">{list.filter((x) => x.status === status).length}</span>
                 </div>
                 <div className="space-y-2">
-                  {items.length === 0 ? <div className="py-6 text-center text-xs text-zinc-600">Nothing here</div>
-                    : items.map((t) => <TaskCard key={t.id} t={t} onChange={tasks.reload} />)}
+                  {items.length === 0 ? <div className="py-6 text-center text-xs text-zinc-600">{t("Nothing here")}</div>
+                    : items.map((x) => <TaskCard key={x.id} t={x} onChange={tasks.reload} />)}
                 </div>
               </section>
             );

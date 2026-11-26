@@ -4,11 +4,13 @@ import { BookOpen, FileText, ListChecks } from "lucide-react";
 import { useApi } from "@/lib/api";
 import { Card, ErrorBox, Loading, PageTitle } from "@/components/ui";
 import Markdown from "@/components/Markdown";
+import { useT } from "@/lib/i18n";
 
 interface SkillMeta { name: string; description: string; steps: string[] }
 interface SkillFull extends SkillMeta { body: string; raw: string }
 
 export default function Skills() {
+  const t = useT();
   const list = useApi<SkillMeta[]>("skills");
   const [sel, setSel] = useState<string | null>(null);
   const skill = useApi<SkillFull>(sel ? `skills/${sel}` : null);
@@ -42,7 +44,7 @@ export default function Skills() {
           {!sel ? null : skill.error ? <ErrorBox error={skill.error} /> : !skill.data || skill.data.name !== sel ? <Loading /> : (
             <>
               <div className="mb-4 rounded border border-line bg-ink p-3 text-sm">
-                <div className="label mb-1">When to use</div>
+                <div className="label mb-1">{t("When to use")}</div>
                 <p className="text-zinc-300">{skill.data.description}</p>
               </div>
               <Markdown text={skill.data.body} />

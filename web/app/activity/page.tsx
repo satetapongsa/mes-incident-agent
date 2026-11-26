@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Bot, History, UserRound } from "lucide-react";
 import { fmt, useApi } from "@/lib/api";
 import { Badge, Card, Empty, ErrorBox, Loading, PageTitle } from "@/components/ui";
+import { useT } from "@/lib/i18n";
 
 interface Entry {
   id: number; actor_id: string | null; actor_label: string; action: string; entity_type: string;
@@ -31,6 +32,7 @@ function details(d: Record<string, unknown>) {
 }
 
 export default function Activity() {
+  const t = useT();
   const [entity, setEntity] = useState("");
   const log = useApi<Entry[]>(`activity?limit=300${entity ? `&entity=${entity}` : ""}`, 10000);
 
@@ -39,8 +41,8 @@ export default function Activity() {
       <PageTitle title="Activity" icon={History} sub="Who did what, on which ticket, task or department. Cannot be edited or deleted."
                  right={
                    <select className="input h-8" value={entity} onChange={(e) => setEntity(e.target.value)}>
-                     <option value="">Everything</option>
-                     {["incident", "action", "task", "department", "profile", "assistant"].map((x) => <option key={x}>{x}</option>)}
+                     <option value="">{t("Everything")}</option>
+                     {["incident", "action", "task", "department", "profile", "assistant"].map((x) => <option key={x} value={x}>{t(x)}</option>)}
                    </select>
                  } />
       <Card title="History" icon={History} pad={false}>
@@ -48,7 +50,7 @@ export default function Activity() {
           : log.data.length === 0 ? <Empty text="Nothing recorded yet" /> : (
           <div className="max-h-[70vh] overflow-auto">
             <table className="tbl">
-              <thead className="sticky top-0 z-10"><tr><th>When</th><th>Who</th><th>Did</th><th>On</th><th>Details</th></tr></thead>
+              <thead className="sticky top-0 z-10"><tr><th>{t("When")}</th><th>{t("Who")}</th><th>{t("Did")}</th><th>{t("On")}</th><th>{t("Details")}</th></tr></thead>
               <tbody>
                 {log.data.map((e) => (
                   <tr key={e.id}>
