@@ -1,5 +1,6 @@
 // Server-only: the browser never sees these URLs or the service token.
 import "server-only";
+import type { Role } from "@/lib/session";
 
 export const REMEDY = (process.env.REMEDY_API_URL ?? "http://localhost:5080").replace(/\/$/, "");
 export const AGENT = (process.env.AGENT_URL ?? "http://localhost:8000").replace(/\/$/, "");
@@ -15,6 +16,8 @@ export interface Rule {
   token?: boolean;
   stream?: boolean;
   composite?: "approve";
+  role?: Role;        // minimum app role for this call (default: any signed-in user)
+  activity?: string;  // written to the activity history after a successful call
 }
 
 // Allowlist of what the browser may call. Anything else -> 404.
@@ -32,23 +35,23 @@ export const RULES: Rule[] = [
   { method: "GET", re: /^simulate\/scenarios$/, target: "remedy", to: (p) => `/api/${p}` },
   { method: "GET", re: /^demo\/baseline$/, target: "remedy", to: (p) => `/api/${p}` },
   // human writes to remedy-api (token added here, server side)
-  { method: "POST", re: /^incidents$/, target: "remedy", to: (p) => `/api/${p}`, token: true },
-  { method: "POST", re: /^incidents\/INC\d{9}\/worklogs$/i, target: "remedy", to: (p) => `/api/${p}`, token: true },
-  { method: "POST", re: /^incidents\/INC\d{9}\/resolve$/i, target: "remedy", to: (p) => `/api/${p}`, token: true },
-  { method: "POST", re: /^simulate\/[a-z-]+$/, target: "remedy", to: (p) => `/api/${p}`, token: true },
-  { method: "POST", re: /^demo\/reset$/, target: "remedy", to: (p) => `/api/${p}`, token: true },
-  { method: "POST", re: /^actions\/\d+\/reject$/, target: "remedy", to: (p) => `/api/${p}`, token: true },
-  { method: "POST", re: /^actions\/\d+\/approve$/, target: "remedy", to: (p) => `/api/${p}`, token: true, composite: "approve" },
+  { method: "POST", re: /^incidents$/, target: "remedy", to: (p) => `/api/${p}`, token: true, role: "operator", activity: "incident.create" },
+  { method: "POST", re: /^incidents\/INC\d{9}\/worklogs$/i, target: "remedy", to: (p) => `/api/${p}`, token: true, role: "operator", activity: "incident.worklog" },
+  { method: "POST", re: /^incidents\/INC\d{9}\/resolve$/i, target: "remedy", to: (p) => `/api/${p}`, token: true, role: "engineer", activity: "incident.resolve" },
+  { method: "POST", re: /^simulate\/[a-z-]+$/, target: "remedy", to: (p) => `/api/${p}`, token: true, role: "engineer", activity: "simulator.inject" },
+  { method: "POST", re: /^demo\/reset$/, target: "remedy", to: (p) => `/api/${p}`, token: true, role: "supervisor", activity: "demo.reset" },
+  { method: "POST", re: /^actions\/\d+\/reject$/, target: "remedy", to: (p) => `/api/${p}`, token: true, role: "engineer", activity: "action.reject" },
+  { method: "POST", re: /^actions\/\d+\/approve$/, target: "remedy", to: (p) => `/api/${p}`, token: true, composite: "approve", role: "engineer", activity: "action.approve" },
   // agent service
-  { method: "POST", re: /^runs$/, target: "agent", to: () => `/runs` },
+  { method: "POST", re: /^runs$/, target: "agent", to: () => `/runs`, role: "engineer", activity: "agent.run" },
   { method: "GET", re: /^runs\/\d+$/, target: "agent", to: (p) => `/${p}` },
   { method: "GET", re: /^runs\/\d+\/stream$/, target: "agent", to: (p) => `/${p}`, stream: true },
   { method: "GET", re: /^skills(\/[\w-]+)?$/, target: "agent", to: (p) => `/${p}` },
-  { method: "POST", re: /^analysis\/recurring$/, target: "agent", to: (p) => `/${p}` },
+  { method: "POST", re: /^analysis\/recurring$/, target: "agent", to: (p) => `/${p}`, role: "engineer", activity: "analysis.report" },
   { method: "GET", re: /^system$/, target: "agent", to: () => `/health` },
   { method: "GET", re: /^status$/, target: "agent", to: () => `/status` },
   { method: "GET", re: /^auto$/, target: "agent", to: () => `/auto` },
-  { method: "POST", re: /^auto$/, target: "agent", to: () => `/auto` },
+  { method: "POST", re: /^auto$/, target: "agent", to: () => `/auto`, role: "supervisor", activity: "agent.auto_mode" },
 ];
 
 export function base(t: Target) {
