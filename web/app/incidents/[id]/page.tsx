@@ -157,7 +157,7 @@ export default function IncidentPage({ params }: { params: Promise<{ id: string 
 
   const info: [string, React.ReactNode][] = [
     ["Category", [i.category_tier1, i.category_tier2, i.category_tier3].filter(Boolean).join(" / ") || <span className="text-zinc-600">Not triaged</span>],
-    ["Equipment / CI", i.ci_name ? (/^(WB|DA|MD|TS|WP)-\d{2}$/.test(i.ci_name)
+    ["Equipment / CI", i.ci_name ? (/^(WB|DA|MD|TS|WP|DS|LM|PL|TF|BI|VI|TR|ST)-\d{2}$/.test(i.ci_name)
       ? <Link href={`/mes/${i.ci_name}`} className="mono text-accent hover:underline" title={t("Open the 3D model of {id}", { id: i.ci_name })}>{i.ci_name}</Link>
       : <span className="mono">{i.ci_name}</span>) : "-"],
     ["Support group", i.assigned_group || "-"],

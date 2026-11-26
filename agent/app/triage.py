@@ -30,7 +30,7 @@ INJECTION_PATTERNS = [
 ]
 
 LOT_RE = re.compile(r"\bLT\d{4}-\d{4}\b", re.I)
-EQ_RE = re.compile(r"\b(WB|DA|MD|TS|WP)-\d{2}\b", re.I)
+EQ_RE = re.compile(r"\b(WB|DA|MD|TS|WP|DS|LM|PL|TF|BI|VI|TR|ST)-\d{2}\b", re.I)
 USER_RE = re.compile(r"\b(op|tech|eng|sup|qe)_[a-z]+\b", re.I)
 
 

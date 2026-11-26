@@ -19,9 +19,9 @@ def _lower(v: Any) -> Any:
 
 IncidentId = Annotated[str, BeforeValidator(_upper), StringConstraints(pattern=r"^INC\d{9}$")]
 LotId = Annotated[str, BeforeValidator(_upper), StringConstraints(pattern=r"^LT\d{4}-\d{4}$")]
-EquipmentId = Annotated[str, BeforeValidator(_upper), StringConstraints(pattern=r"^(WB|DA|MD|TS|WP)-\d{2}$")]
+EquipmentId = Annotated[str, BeforeValidator(_upper), StringConstraints(pattern=r"^(WB|DA|MD|TS|WP|DS|LM|PL|TF|BI|VI|TR|ST)-\d{2}$")]
 UserName = Annotated[str, BeforeValidator(_lower), StringConstraints(pattern=r"^[a-z]{2,6}_[a-z]{2,20}$")]
-Recipe = Annotated[str, BeforeValidator(_upper), StringConstraints(pattern=r"^(WB|DA|MD|TS|WP)-[A-Z0-9]{2,10}-[A-Z]$")]
+Recipe = Annotated[str, BeforeValidator(_upper), StringConstraints(pattern=r"^(WB|DA|MD|TS|WP|DS|LM|PL|TF|BI|VI|TR|ST)-[A-Z0-9]{2,10}-[A-Z]$")]
 
 Operation = Literal["DIE_ATTACH", "WIRE_BOND", "MOLD", "FINAL_TEST", "WAFER_SORT"]
 EquipmentState = Literal["Productive", "Standby", "Down", "Engineering"]

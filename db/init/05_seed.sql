@@ -23,6 +23,17 @@ INSERT INTO equipment (equipment_id, eq_type, area, operation, state, current_re
 INSERT INTO equipment (equipment_id, eq_type, area, operation, state, current_recipe) VALUES ('WP-01','Wafer Prober','WAFER TEST','WAFER_SORT','Productive','WP-LQFP64-A');
 INSERT INTO equipment (equipment_id, eq_type, area, operation, state, current_recipe) VALUES ('WP-02','Wafer Prober','WAFER TEST','WAFER_SORT','Productive','WP-TO247-A');
 INSERT INTO equipment (equipment_id, eq_type, area, operation, state, current_recipe) VALUES ('WP-03','Wafer Prober','WAFER TEST','WAFER_SORT','Standby','WP-QFN48-A');
+-- Wafer prep, finish, burn-in, packing and automated storage (added for the 3D equipment models)
+INSERT INTO equipment (equipment_id, eq_type, area, operation, state, current_recipe) VALUES ('DS-01','Dicing Saw','WAFER PREP','DICING','Productive','DS-QFN48-A');
+INSERT INTO equipment (equipment_id, eq_type, area, operation, state, current_recipe) VALUES ('DS-02','Dicing Saw','WAFER PREP','DICING','Standby','DS-LQFP64-A');
+INSERT INTO equipment (equipment_id, eq_type, area, operation, state, current_recipe) VALUES ('LM-01','Laser Marker','FINISH','MARK','Productive','LM-QFN48-A');
+INSERT INTO equipment (equipment_id, eq_type, area, operation, state, current_recipe) VALUES ('PL-01','Plating Line','FINISH','PLATING','Productive','PL-MATTESN-A');
+INSERT INTO equipment (equipment_id, eq_type, area, operation, state, current_recipe) VALUES ('TF-01','Trim and Form','FINISH','TRIM_FORM','Productive','TF-QFN48-A');
+INSERT INTO equipment (equipment_id, eq_type, area, operation, state, current_recipe) VALUES ('BI-01','Burn-in Oven','TEST','BURN_IN','Productive','BI-125C-A');
+INSERT INTO equipment (equipment_id, eq_type, area, operation, state, current_recipe) VALUES ('BI-02','Burn-in Oven','TEST','BURN_IN','Standby','BI-150C-A');
+INSERT INTO equipment (equipment_id, eq_type, area, operation, state, current_recipe) VALUES ('VI-01','Vision Inspection','TEST','INSPECT','Productive','VI-QFN48-A');
+INSERT INTO equipment (equipment_id, eq_type, area, operation, state, current_recipe) VALUES ('TR-01','Tape and Reel','PACK','TAPE_REEL','Productive','TR-QFN48-A');
+INSERT INTO equipment (equipment_id, eq_type, area, operation, state, current_recipe) VALUES ('ST-01','Stocker','AMHS','STORAGE','Productive','ST-AUTO-A');
 
 ------------------------------------------------------------------
 -- Users and roles

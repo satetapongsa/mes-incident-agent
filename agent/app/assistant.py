@@ -33,7 +33,7 @@ SYSTEM = (
 
 ID_INC = re.compile(r"\bINC\d{9}\b", re.I)
 ID_LOT = re.compile(r"\bLT\d{4}-\d{4}\b", re.I)
-ID_EQ = re.compile(r"\b(?:WB|DA|MD|TS|WP)-\d{2}\b", re.I)
+ID_EQ = re.compile(r"\b(?:WB|DA|MD|TS|WP|DS|LM|PL|TF|BI|VI|TR|ST)-\d{2}\b", re.I)
 
 
 async def snapshot() -> dict:
