@@ -26,7 +26,9 @@ export default function Assistant() {
   useEffect(() => {
     api<{ role: "user" | "assistant"; content: string }[]>("assistant").then(setMsgs).catch(() => {});
   }, []);
-  useEffect(() => end.current?.scrollIntoView({ behavior: "smooth" }), [msgs, busy]);
+  useEffect(() => {
+    end.current?.scrollIntoView({ behavior: "smooth" }); // returns a Promise in new browsers: never return it as cleanup
+  }, [msgs, busy]);
 
   async function ask(q: string) {
     const message = q.trim();

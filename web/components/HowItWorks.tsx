@@ -15,7 +15,9 @@ const STEPS: [LucideIcon, string, string, string, string][] = [
 export default function HowItWorks() {
   const t = useT();
   const [hidden, setHidden] = useState(true);
-  useEffect(() => setHidden(localStorage.getItem("mia_hide_guide") === "1"), []);
+  useEffect(() => {
+    setHidden(localStorage.getItem("mia_hide_guide") === "1");
+  }, []);
   if (hidden) return null;
   return (
     <section className="card mb-5 p-4">
