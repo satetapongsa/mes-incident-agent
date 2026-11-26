@@ -16,7 +16,7 @@ function match(method: string, path: string) {
 }
 
 /** Replace every "who did it" field in the request with the signed-in account. */
-function withActor(raw: string | undefined, me: Me): string | undefined {
+function withActor(raw: string | undefined, me: Me, rule: Rule): string | undefined {
   if (raw === undefined) return undefined;
   let data: Record<string, unknown> = {};
   try {
@@ -28,6 +28,7 @@ function withActor(raw: string | undefined, me: Me): string | undefined {
   const name = actor(me);
   for (const k of ["user", "submitter", "author"]) if (k in data) data[k] = name;
   if (!("user" in data)) data.user = name;
+  if (rule.activity === "incident.create") data.submitter = name; // a new ticket is always submitted by the caller
   return JSON.stringify(data);
 }
 
@@ -75,7 +76,7 @@ async function handle(req: NextRequest, ctx: { params: Promise<{ path: string[] 
       const raw = await req.text();
       if (raw.length > MAX_BODY) return NextResponse.json({ error: "Request too large" }, { status: 413 });
       // remedy writes carry the user name; agent calls do not need it
-      body = rule.target === "remedy" ? withActor(raw, me) : raw || undefined;
+      body = rule.target === "remedy" ? withActor(raw, me, rule) : raw || undefined;
     }
 
     // Approve = approve (remedy) -> execute (remedy, PL/SQL action_pkg) -> verify + resolve (agent)
