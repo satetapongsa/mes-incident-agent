@@ -85,6 +85,7 @@ function NewIncident({ onClose }: { onClose: () => void }) {
 
 export default function Incidents() {
   const t = useT();
+  const router = useRouter();
   const [status, setStatus] = useState("Open");
   const [priority, setPriority] = useState("");
   const [category, setCategory] = useState("");
@@ -139,7 +140,8 @@ export default function Incidents() {
               </thead>
               <tbody>
                 {data.map((i) => (
-                  <tr key={i.incident_id}>
+                  <tr key={i.incident_id} className="cursor-pointer" onClick={() => router.push(`/incidents/${i.incident_id}`)}
+                      title={t("Open ticket {id}", { id: i.incident_id })}>
                     <td><Link href={`/incidents/${i.incident_id}`} className="mono text-accent hover:underline">{i.incident_id}</Link></td>
                     <td><PriorityBadge p={i.priority} /></td>
                     <td><StatusSignal s={i.status} /></td>

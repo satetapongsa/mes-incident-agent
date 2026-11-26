@@ -51,7 +51,7 @@ function TaskCard({ t, onChange }: { t: Task; onChange: () => void }) {
         {t.risk && <RiskBadge r={t.risk} />}
         <span className="ml-auto text-xs text-zinc-500">{ago(t.done_at ?? t.started_at ?? t.created_at)}</span>
       </div>
-      <div className="mt-2 text-sm font-medium text-zinc-100">{t.title}</div>
+      <Link href={`/incidents/${t.incident_id}`} className="mt-2 block text-sm font-semibold text-zinc-100 hover:text-accent hover:underline">{t.title}</Link>
       <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-zinc-500">
         <Link href={`/incidents/${t.incident_id}`} className="mono text-accent hover:underline">{t.incident_id}</Link>
         {t.department && <Badge>{t.department.code}</Badge>}

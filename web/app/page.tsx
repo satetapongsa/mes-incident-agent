@@ -95,7 +95,7 @@ export default function Home() {
               <tbody>
                 {rec.data.map((r) => (
                   <tr key={r.ci_name + r.category_tier3}>
-                    <td className="mono font-semibold text-zinc-100">{r.ci_name}</td>
+                    <td className="mono font-semibold"><Link href={`/mes/${r.ci_name}`} className="text-accent hover:underline">{r.ci_name}</Link></td>
                     <td>{r.category_tier3}</td>
                     <td className="font-semibold tabular-nums">{r.occurrences}</td>
                     <td>{r.open_count ? <Badge color="orange">{r.open_count}</Badge> : <span className="text-zinc-600">0</span>}</td>
