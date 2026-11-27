@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
-import { Factory, Languages, Loader2, LogIn, UserPlus } from "lucide-react";
+import { useEffect, useState } from "react";
+import { BadgeCheck, Factory, HardHat, Languages, Loader2, LogIn, UserPlus, Wrench, Zap, type LucideIcon } from "lucide-react";
 import { post, resetMe } from "@/lib/api";
 import { useLang } from "@/lib/i18n";
 
@@ -12,6 +12,31 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const signup = mode === "signup";
+  const [demo, setDemo] = useState(false);
+  const [demoBusy, setDemoBusy] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch("/api/auth/me", { cache: "no-store" }).then((r) => r.json()).then((j) => setDemo(!!j?.demo_login)).catch(() => {});
+  }, []);
+
+  function goNext() {
+    resetMe();
+    const next = new URLSearchParams(window.location.search).get("next");
+    // only same-site paths (no open redirect)
+    window.location.href = next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
+  }
+
+  async function quick(role: string) {
+    setDemoBusy(role);
+    setErr(null);
+    try {
+      await post("auth/demo", { role });
+      goNext();
+    } catch (e2) {
+      setErr((e2 as Error).message);
+      setDemoBusy(null);
+    }
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -19,10 +44,7 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
     setErr(null);
     try {
       await post(`auth/${mode}`, signup ? f : { email: f.email, password: f.password });
-      resetMe();
-      const next = new URLSearchParams(window.location.search).get("next");
-      // only same-site paths (no open redirect)
-      window.location.href = next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
+      goNext();
     } catch (e2) {
       setErr((e2 as Error).message);
       setBusy(false);
@@ -41,6 +63,23 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
           <Languages className="h-4 w-4" /> {lang === "th" ? "TH" : "EN"}
         </button>
       </div>
+      {demo && (
+        <div className="mb-4 rounded-md border-2 border-accent/60 bg-panel p-4">
+          <div className="mb-1 flex items-center gap-2 text-base font-semibold text-zinc-50"><Zap className="h-4 w-4 text-accent" /> {t("Quick demo sign-in")}</div>
+          <p className="mb-3 text-sm text-zinc-500">{t("One click, no password. Pick the role you want to show.")}</p>
+          <div className="grid gap-2">
+            {([["operator", "Operator", "Opens tickets, sees the floor", HardHat],
+               ["engineer", "Engineer", "Runs the AI and approves fixes", Wrench],
+               ["supervisor", "Supervisor", "Everything, plus auto mode and reset", BadgeCheck]] as [string, string, string, LucideIcon][]).map(([r, name, what, Icon]) => (
+              <button key={r} type="button" disabled={!!demoBusy} onClick={() => quick(r)}
+                      className="flex items-center gap-3 rounded border border-line bg-raised px-3 py-2.5 text-left transition-colors hover:border-accent disabled:opacity-50">
+                {demoBusy === r ? <Loader2 className="h-5 w-5 animate-spin text-accent" /> : <Icon className="h-5 w-5 text-zinc-400" />}
+                <span><span className="block text-sm font-semibold text-zinc-100">{t(name)}</span><span className="block text-xs text-zinc-500">{t(what)}</span></span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       <form onSubmit={submit} className="space-y-4 rounded-md border border-line bg-panel p-6">
         <h1 className="text-xl font-semibold text-zinc-50">{signup ? t("Create an account") : t("Sign in")}</h1>
         {signup && (

@@ -7,7 +7,7 @@ import { NextResponse, type NextRequest } from "next/server";
 const URL = process.env.SUPABASE_URL ?? "";
 const ANON = process.env.SUPABASE_ANON_KEY ?? "";
 const SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
-const PUBLIC = ["/login", "/signup", "/api/auth/login", "/api/auth/signup", "/api/auth/me", "/api/health"];
+const PUBLIC = ["/login", "/signup", "/api/auth/login", "/api/auth/signup", "/api/auth/me", "/api/auth/demo", "/api/health"];
 const cookieDefaults = { httpOnly: true, sameSite: "lax" as const, secure: process.env.COOKIE_SECURE === "true", path: "/" };
 
 function sameOrigin(req: NextRequest) {
