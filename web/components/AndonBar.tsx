@@ -1,6 +1,7 @@
 "use client";
 // Andon strip: the plant state on every page. Grey = normal; red / amber / blue only when someone must look.
 import Link from "next/link";
+import Notifications from "./Notifications";
 import { Bot, ClipboardCheck, Cpu, Factory, Languages, LogOut, Menu, PauseCircle, Siren, UserRound } from "lucide-react";
 import { post, resetMe, useApi, useMe } from "@/lib/api";
 import { useLang } from "@/lib/i18n";
@@ -70,6 +71,7 @@ export default function AndonBar({ onMenu }: { onMenu: () => void }) {
       </nav>
 
       <div className="flex shrink-0 items-center gap-1">
+        {me && <Notifications user={me.email} />}
         <button className="flex h-10 items-center gap-1.5 rounded-sm px-2.5 text-sm font-semibold hover:bg-steel-700"
                 onClick={() => setLang(lang === "th" ? "en" : "th")} title={t("Change language")}>
           <Languages className="h-4 w-4" /> {lang === "th" ? "TH" : "EN"}
